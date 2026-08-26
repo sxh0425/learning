@@ -14,7 +14,7 @@ def build_tensor_loader(X, y, batch_size, shuffle):
     return loader
 
 
-def split_edf_paths(edf_paths, file_labels, test_ratio, seed):
+def split_train_test_edf_paths(edf_paths, file_labels, test_ratio, seed):
     """按 EDF 文件划分训练集和测试集。
 
     为什么按 EDF 文件划分:

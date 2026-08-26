@@ -10,9 +10,10 @@
 
 import torch
 
-from configs.model import transformer_eeg_binary
+from configs.model import transformer_eeg_binary, rnn_eeg_binary
 from data.loaders import build_tensor_loader, split_train_val_test_edf_paths
 from models.transformer import TransformerBinaryClassifier
+from models.sequence import RNNBinaryClassifier
 from train import predict_proba, train_binary_classifier
 from data.eeg_to_X import build_X_y_from_edf_files
 from data.preprocess import standardize_train_val_test
@@ -44,10 +45,6 @@ def main():
         seed=42,
     )
 
-    print("训练 EDF 数量:", len(train_paths))
-    print("验证 EDF 数量:", len(val_paths))
-    print("测试 EDF 数量:", len(test_paths))
-
     X_train, y_train = build_X_y_from_edf_files(train_paths, file_labels, window_sec=5, stride_sec=5)
     X_val, y_val = build_X_y_from_edf_files(val_paths, file_labels, window_sec=5, stride_sec=5)
     X_test, y_test = build_X_y_from_edf_files(test_paths, file_labels, window_sec=5, stride_sec=5)
@@ -64,21 +61,30 @@ def main():
     X_test = torch.tensor(X_test, dtype=torch.float32)
     y_test = torch.tensor(y_test, dtype=torch.float32)
 
-    # Transformer 需要的形状是 (样本数, 时间步, 特征数)
-    # 现在 X_train / X_test 是 (样本数, 通道数, 时间点数)
+    """rnn_eeg_binary"""
     # 所以要交换第 1 维和第 2 维
     X_train = X_train.transpose(1, 2)
     X_val = X_val.transpose(1, 2)
     X_test = X_test.transpose(1, 2)
-
     # 2) 选一个模型
-    model_cfg = transformer_eeg_binary
-    model = TransformerBinaryClassifier(
-        d_model=model_cfg["d_model"],
-        nhead=model_cfg["nhead"],
-        dim_feedforward=model_cfg["dim_feedforward"],
-        num_layers=model_cfg["num_layers"],
+    model_cfg = rnn_eeg_binary
+    model = RNNBinaryClassifier(
+        input_size=model_cfg["input_size"],
+        hidden_size=model_cfg["hidden_size"]
     )
+
+    """transformer_eeg_binary"""
+    # Transformer 需要的形状是 (样本数, 时间步, 特征数)
+    # 现在 X_train / X_test 是 (样本数, 通道数, 时间点数)
+    # X_train = X_train.transpose(1, 2)
+    # X_val = X_val.transpose(1, 2)
+    # X_test = X_test.transpose(1, 2)
+    # model = TransformerBinaryClassifier(
+    #     d_model=model_cfg["d_model"],
+    #     nhead=model_cfg["nhead"],
+    #     dim_feedforward=model_cfg["dim_feedforward"],
+    #     num_layers=model_cfg["num_layers"]
+    # )
 
     # 3) 训练参数
     train_cfg = {

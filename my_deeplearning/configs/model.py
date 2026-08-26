@@ -49,3 +49,9 @@ transformer_eeg_binary = {
     "dim_feedforward": 32,
     "num_layers": 1,
 }
+
+rnn_eeg_binary = {
+    "type": "rnn_binary",
+    "input_size": 19,
+    "hidden_size": 32,
+}
